@@ -1,4 +1,10 @@
-Perfect. Here's an updated and complete spec for your Go backend that matches your iOS client needs.
+# Usage
+
+`go run main.go`
+
+
+# Spec
+Here's an updated and complete spec for your Go backend that matches your iOS client needs.
 
 ---
 

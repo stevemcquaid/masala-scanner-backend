@@ -7,22 +7,41 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"log"
 	"net/http"
-	"time"
 )
 
 // Item represents a scanned item
 type Item struct {
-	Code      string    `json:"code"`
-	Name      string    `json:"name"`
-	Quantity  int       `json:"quantity"`
-	Timestamp time.Time `json:"timestamp"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	SKU      string `json:"sku"`
+	Quantity int    `json:"quantity"`
+}
+
+// create a String() method for Item struct to return json representation of the struct
+func (i Item) String() string {
+	return "{ID:" + string(i.ID) + ", Name:" + i.Name + ", SKU:" + i.SKU + ", Quantity:" + string(i.Quantity) + "}"
 }
 
 // Simulated item catalog for barcode lookup
 var itemCatalog = map[string]Item{
-	"1234567890123": {Code: "1234567890123", Name: "Banana", Quantity: 1},
-	"9876543210987": {Code: "9876543210987", Name: "Orange", Quantity: 1},
-	"1112223334445": {Code: "1112223334445", Name: "Apple", Quantity: 1},
+	"X00338CU2X": {
+		ID:       "68753A44-4D6F-1226-9C60-0050E4C00067",
+		SKU:      "X00338CU2X",
+		Name:     "XLR Cable 25ft",
+		Quantity: 1,
+	},
+	"X0038P676V": {
+		ID:       "68753A44-4D6F-1226-9C60-0050E4C00068",
+		SKU:      "X0038P676V",
+		Name:     "EV QRX 112/75",
+		Quantity: 1,
+	},
+	"0851562007019": {
+		ID:       "68753A44-4D6F-1226-9C60-0050E4C00069",
+		SKU:      "0851562007019",
+		Name:     "Phillips Color Kinetics ColorBlast TR RGB LED Light",
+		Quantity: 1,
+	},
 }
 
 func main() {
@@ -42,22 +61,25 @@ func handleGetItemByBarcode(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Item not found"})
+		log.Printf("Item: %s not found at /items", barcode)
 		return
 	}
-	item.Timestamp = time.Now()
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(item)
+	log.Printf("Item: %s found at /items", barcode)
 }
 
 // POST /checkout
 func handleCheckout(w http.ResponseWriter, r *http.Request) {
 	var items []Item
-	if err := json.NewDecoder(r.Body).Decode(&items); err != nil {
+	err := json.NewDecoder(r.Body).Decode(&items)
+	if err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]string{"error": "Invalid JSON"})
+		log.Println("Invalid JSON at /checkout")
 		return
 	}
-	log.Printf("Received checkout with %d items\n", len(items))
+	log.Printf("Received checkout with %d items. Contents: %s", len(items), items)
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"message": "Items received successfully",
